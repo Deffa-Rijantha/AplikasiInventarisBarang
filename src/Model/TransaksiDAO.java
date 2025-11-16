@@ -7,23 +7,23 @@ import java.util.List;
 
 public class TransaksiDAO {
 
-    public void addTransaksi(Transaksi t) throws SQLException {
+    // Tambah transaksi keluar
+    public void addTransaksi(Transaksi trx) throws SQLException {
         String sql = "INSERT INTO transaksi (id_barang, jumlah, tanggal) VALUES (?, ?, ?)";
-
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
 
-            ps.setInt(1, t.getIdBarang());
-            ps.setInt(2, t.getJumlah());
-            ps.setString(3, t.getTanggal());
+            ps.setInt(1, trx.getIdBarang());
+            ps.setInt(2, trx.getJumlah());
+            ps.setString(3, trx.getTanggal());
             ps.executeUpdate();
         }
     }
 
+    // Ambil semua transaksi, urut dari tanggal lama ke baru
     public List<Transaksi> getAllTransaksi() throws SQLException {
         List<Transaksi> list = new ArrayList<>();
-
-        String sql = "SELECT * FROM transaksi";
+        String sql = "SELECT * FROM transaksi ORDER BY tanggal ASC, id ASC";
 
         try (Connection conn = DatabaseConnection.getConnection();
              Statement stmt = conn.createStatement();
@@ -38,6 +38,7 @@ public class TransaksiDAO {
                 ));
             }
         }
+
         return list;
     }
 }

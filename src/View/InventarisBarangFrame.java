@@ -2,20 +2,97 @@
 package View;
 
 import controller.BarangController;
+import controller.TransaksiController;
+import java.sql.SQLException;
 import java.util.Iterator;
+import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
 import model.Barang;
+import model.Transaksi;
 
 
 public class InventarisBarangFrame extends javax.swing.JFrame {
+    
+    private final BarangController barangController = new BarangController();
 
-
-    public InventarisBarangFrame() {
+    public InventarisBarangFrame() throws SQLException {
     initComponents();
-    controller = new BarangController(); // ← INI YANG BENAR
+    TblBarang.setDefaultEditor(Object.class, null);
+    TblRiwayatTransaksi.setDefaultEditor(Object.class, null);
+    controller = new BarangController();
     loadBarang(); 
+    refreshTransaksiTable();
+    
+     TxtSearch.addKeyListener(new java.awt.event.KeyAdapter() {
+        @Override
+        public void keyReleased(java.awt.event.KeyEvent evt) {
+            String keyword = TxtSearch.getText();
+            searchBarang(keyword);
+        }
+    });
     }
+    
+    
+private void refreshTransaksiTable() {
+    try {
+        TransaksiController trxController = new TransaksiController();
+        List<Transaksi> listTransaksi = trxController.getAllTransaksi();
+
+        DefaultTableModel model = (DefaultTableModel) TblRiwayatTransaksi.getModel();
+        model.setRowCount(0); // kosongkan dulu
+
+        List<Barang> semuaBarang = controller.getAllBarang();
+
+        for (Transaksi t : listTransaksi) {
+            String namaBarang = "";
+            for (Barang b : semuaBarang) {
+                if (b.getId() == t.getIdBarang()) {
+                    namaBarang = b.getNama();
+                    break;
+                }
+            }
+
+            model.addRow(new Object[]{
+                t.getId(),
+                t.getIdBarang(),
+                namaBarang,
+                t.getJumlah(),
+                t.getTanggal()
+            });
+        }
+
+    } catch (Exception e) {
+        e.printStackTrace();
+        JOptionPane.showMessageDialog(this, "Gagal menampilkan riwayat transaksi: " + e.getMessage());
+    }
+}
+
+private void searchBarang(String keyword) {
+    try {
+        DefaultTableModel model = (DefaultTableModel) TblBarang.getModel();
+        model.setRowCount(0);
+
+        for (Barang b : controller.getAllBarang()) {
+            // Filter berdasarkan nama barang mengandung keyword
+            if (b.getNama().toLowerCase().contains(keyword.toLowerCase())) {
+                model.addRow(new Object[]{
+                    b.getId(),
+                    b.getNama(),
+                    b.getStok(),
+                    b.getHarga(),
+                    b.getKategori()
+                });
+            }
+        }
+    } catch (Exception e) {
+        JOptionPane.showMessageDialog(this, e.getMessage());
+    }
+}
+
     
     private BarangController controller;
     private Runnable callbackRefresh;
@@ -38,10 +115,6 @@ private void loadBarang() {
         JOptionPane.showMessageDialog(this, e.getMessage());
     }
 }
-
-
-    
-
 
     /**
      * This method is called from within the constructor to initialize the form.
@@ -85,6 +158,12 @@ private void loadBarang() {
 
         LblSearch.setText("Search :");
 
+        TxtSearch.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyTyped(java.awt.event.KeyEvent evt) {
+                TxtSearchKeyTyped(evt);
+            }
+        });
+
         TblBarang.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
                 {null, null, null, null, null},
@@ -102,6 +181,7 @@ private void loadBarang() {
                 "Id", "Nama Barang", "Stok", "harga", "Kategori"
             }
         ));
+        TblBarang.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_INTERVAL_SELECTION);
         jScrollPane1.setViewportView(TblBarang);
 
         BtnTambah.setText("Tambah");
@@ -188,17 +268,34 @@ private void loadBarang() {
                 {null, null, null, null, null},
                 {null, null, null, null, null},
                 {null, null, null, null, null},
+                {null, null, null, null, null},
+                {null, null, null, null, null},
+                {null, null, null, null, null},
+                {null, null, null, null, null},
+                {null, null, null, null, null},
+                {null, null, null, null, null},
                 {null, null, null, null, null}
             },
             new String [] {
                 "Id", "Id Barang", "Nama Barang", "Jumlah", "Tanggal"
             }
         ));
+        TblRiwayatTransaksi.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
         jScrollPane2.setViewportView(TblRiwayatTransaksi);
 
         BtnImport.setText("Import Data");
+        BtnImport.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BtnImportActionPerformed(evt);
+            }
+        });
 
         BtnExport.setText("Export Data");
+        BtnExport.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BtnExportActionPerformed(evt);
+            }
+        });
 
         javax.swing.GroupLayout jPanel2Layout = new javax.swing.GroupLayout(jPanel2);
         jPanel2.setLayout(jPanel2Layout);
@@ -369,22 +466,111 @@ private void loadBarang() {
         double harga = Double.parseDouble(TblBarang.getValueAt(selectedRow, 3).toString());
 
         // Buat dialog Barang Keluar
-        DialogBarangKeluar dialog = new DialogBarangKeluar(
-            this, 
-            true, 
-            controller, 
-            this::loadBarang,  // callback refresh JTable
-            idBarang, 
-            nama, 
-            harga, 
-            stok
-        );
-        dialog.setVisible(true);
+    DialogBarangKeluar dialog = new DialogBarangKeluar(
+        this, 
+        true, 
+        controller, 
+        () -> {
+            loadBarang();           // refresh tabel barang
+            refreshTransaksiTable(); // refresh tabel transaksi
+        }, 
+        idBarang, 
+        nama, 
+        harga, 
+        stok
+    );
+    dialog.setVisible(true);
+
 
     } catch (Exception e) {
         JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
     }
     }//GEN-LAST:event_BtnBarangKeluarActionPerformed
+
+    private void TxtSearchKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TxtSearchKeyTyped
+        // TODO add your handling code here:
+        
+        
+    }//GEN-LAST:event_TxtSearchKeyTyped
+
+    private void BtnExportActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnExportActionPerformed
+        // TODO add your handling code here:
+    try {
+        DefaultTableModel model = (DefaultTableModel) TblBarang.getModel();
+        JFileChooser fileChooser = new JFileChooser();
+        fileChooser.setDialogTitle("Simpan file CSV");
+        int userSelection = fileChooser.showSaveDialog(this);
+
+        if (userSelection == JFileChooser.APPROVE_OPTION) {
+            java.io.File fileToSave = fileChooser.getSelectedFile();
+            try (java.io.FileWriter fw = new java.io.FileWriter(fileToSave + ".csv")) {
+                // Tulis header
+                for (int i = 0; i < model.getColumnCount(); i++) {
+                    fw.write(model.getColumnName(i));
+                    if (i < model.getColumnCount() - 1) fw.write(",");
+                }
+                fw.write("\n");
+
+                // Tulis data
+                for (int i = 0; i < model.getRowCount(); i++) {
+                    for (int j = 0; j < model.getColumnCount(); j++) {
+                        fw.write(model.getValueAt(i, j).toString());
+                        if (j < model.getColumnCount() - 1) fw.write(",");
+                    }
+                    fw.write("\n");
+                }
+                JOptionPane.showMessageDialog(this, "Data berhasil diexport!");
+            }
+        }
+    } catch (Exception e) {
+        JOptionPane.showMessageDialog(this, "Error export: " + e.getMessage());
+    }
+
+
+    }//GEN-LAST:event_BtnExportActionPerformed
+
+    private void BtnImportActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnImportActionPerformed
+        // TODO add your handling code here:
+    try {
+        JFileChooser fileChooser = new JFileChooser();
+        fileChooser.setDialogTitle("Pilih file CSV");
+        int userSelection = fileChooser.showOpenDialog(this);
+
+        if (userSelection == JFileChooser.APPROVE_OPTION) {
+            java.io.File fileToOpen = fileChooser.getSelectedFile();
+            try (java.io.BufferedReader br = new java.io.BufferedReader(new java.io.FileReader(fileToOpen))) {
+                String line;
+                boolean firstLine = true;
+
+                while ((line = br.readLine()) != null) {
+                    if (firstLine) {
+                        firstLine = false; // skip header
+                        continue;
+                    }
+
+                    String[] data = line.split(",");
+                    if (data.length >= 5) {
+                        int id = Integer.parseInt(data[0]);
+                        String nama = data[1];
+                        int stok = Integer.parseInt(data[2]);
+                        double harga = Double.parseDouble(data[3]);
+                        String kategori = data[4];
+
+                        // Simpan ke database
+                        Barang b = new Barang(id, nama, stok, harga, kategori);
+                        controller.addBarang(b); // pastikan method ini menambah ke DB
+                    }
+                }
+                loadBarang(); // refresh tabel
+                JOptionPane.showMessageDialog(this, "Data berhasil diimport!");
+            }
+        }
+    } catch (Exception e) {
+        JOptionPane.showMessageDialog(this, "Error import: " + e.getMessage());
+    }
+
+
+    }//GEN-LAST:event_BtnImportActionPerformed
 
     /**
      * @param args the command line arguments
@@ -416,7 +602,11 @@ private void loadBarang() {
         /* Create and display the form */
         java.awt.EventQueue.invokeLater(new Runnable() {
             public void run() {
-                new InventarisBarangFrame().setVisible(true);
+                try {
+                    new InventarisBarangFrame().setVisible(true);
+                } catch (SQLException ex) {
+                    Logger.getLogger(InventarisBarangFrame.class.getName()).log(Level.SEVERE, null, ex);
+                }
             }
         });
     }

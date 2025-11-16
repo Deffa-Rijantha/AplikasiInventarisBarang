@@ -4,24 +4,29 @@ import model.Barang;
 import model.BarangDAO;
 import model.Transaksi;
 import model.TransaksiDAO;
-
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
 
 public class TransaksiController {
 
-    private BarangDAO barangDAO = new BarangDAO();
-    private TransaksiDAO transaksiDAO = new TransaksiDAO();
+    private BarangDAO barangDAO;
+    private TransaksiDAO transaksiDAO;
 
-    // ================================
-    //  BARANG KELUAR
-    // ================================
+    public TransaksiController() {
+        try {
+            barangDAO = new BarangDAO();
+            transaksiDAO = new TransaksiDAO();
+        } catch (SQLException e) {
+            e.printStackTrace();
+            System.out.println("Gagal inisialisasi DAO, cek koneksi database!");
+        }
+    }
+
+    // Barang keluar
     public void barangKeluar(int idBarang, int jumlah) throws SQLException {
-
-        // Ambil data barang berdasarkan ID
+        // Ambil barang dari DAO
         Barang barangDipilih = null;
-
         for (Barang b : barangDAO.getAllBarang()) {
             if (b.getId() == idBarang) {
                 barangDipilih = b;
@@ -33,12 +38,11 @@ public class TransaksiController {
             throw new SQLException("Barang tidak ditemukan!");
         }
 
-        // Validasi stok cukup
         if (barangDipilih.getStok() < jumlah) {
             throw new SQLException("Stok tidak mencukupi!");
         }
 
-        // Kurangi stok
+        // Update stok baru
         int stokBaru = barangDipilih.getStok() - jumlah;
         Barang barangUpdate = new Barang(
                 barangDipilih.getId(),
@@ -47,10 +51,9 @@ public class TransaksiController {
                 barangDipilih.getHarga(),
                 barangDipilih.getKategori()
         );
-
         barangDAO.updateBarang(barangUpdate);
 
-        // Tambahkan transaksi
+        // Tambah transaksi keluar
         Transaksi trx = new Transaksi(
                 0,
                 idBarang,
@@ -60,9 +63,7 @@ public class TransaksiController {
         transaksiDAO.addTransaksi(trx);
     }
 
-    // ================================
-    //  GET SEMUA TRANSAKSI
-    // ================================
+    // Ambil semua transaksi untuk ditampilkan di JTable
     public List<Transaksi> getAllTransaksi() throws SQLException {
         return transaksiDAO.getAllTransaksi();
     }

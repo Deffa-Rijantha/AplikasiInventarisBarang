@@ -25,21 +25,21 @@ public class DialogBarangKeluar extends javax.swing.JDialog {
         this.callbackRefresh = callbackRefresh;
         this.idBarang = idBarang;
         this.stokSisa = stok;
-
-        // Set field yang tidak bisa diubah
+        
         TxtNamaBarang.setText(nama);
+        TxtHarga.setText(String.valueOf(harga));
+        TxtStok.setText(String.valueOf(stok));
+        
         TxtNamaBarang.setEditable(false);
-
-        TxtStok.setText(String.valueOf(harga));
-        TxtStok.setEditable(false);
-
-        TxtHarga.setText(String.valueOf(stok));
         TxtHarga.setEditable(false);
-    }
+        TxtStok.setEditable(false);
+       }
+        // Set field yang tidak bisa diubah
 
     private DialogBarangKeluar(JFrame jFrame, boolean b) {
         throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
     }
+
 
 
     /**
@@ -78,6 +78,12 @@ public class DialogBarangKeluar extends javax.swing.JDialog {
         LblHarga.setText("Sisa Stok :");
 
         LblKategori.setText("Jumlah :");
+
+        TxtNamaBarang.setEditable(false);
+
+        TxtHarga.setEditable(false);
+
+        TxtStok.setEditable(false);
 
         BtnSimpan.setText("Simpan");
         BtnSimpan.addActionListener(new java.awt.event.ActionListener() {
@@ -169,8 +175,8 @@ public class DialogBarangKeluar extends javax.swing.JDialog {
     }// </editor-fold>//GEN-END:initComponents
 
     private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnSimpanActionPerformed
-        // TODO add your handling code here:
-        try {
+                // TODO add your handling code here:
+         try {
             int jumlahKeluar = Integer.parseInt(TxtJumlah.getText().trim());
 
             if (jumlahKeluar <= 0) {
@@ -183,18 +189,18 @@ public class DialogBarangKeluar extends javax.swing.JDialog {
                 return;
             }
 
-            // Panggil controller untuk simpan transaksi keluar dan update stok
+            // Simpan transaksi keluar dan update stok
             controller.keluarBarang(idBarang, jumlahKeluar);
 
             JOptionPane.showMessageDialog(this, "Barang berhasil keluar!");
-            callbackRefresh.run();
+            callbackRefresh.run(); // refresh tabel transaksi
             this.dispose();
 
         } catch (NumberFormatException e) {
             JOptionPane.showMessageDialog(this, "Jumlah harus berupa angka!");
         } catch (Exception e) {
             JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
-        }
+        }   
     }//GEN-LAST:event_BtnSimpanActionPerformed
 
     private void BtnBatalActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnBatalActionPerformed

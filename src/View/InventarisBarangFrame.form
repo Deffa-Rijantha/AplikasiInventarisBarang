@@ -170,6 +170,9 @@
               </Properties>
             </Component>
             <Component class="javax.swing.JTextField" name="TxtSearch">
+              <Events>
+                <EventHandler event="keyTyped" listener="java.awt.event.KeyListener" parameters="java.awt.event.KeyEvent" handler="TxtSearchKeyTyped"/>
+              </Events>
             </Component>
             <Container class="javax.swing.JScrollPane" name="jScrollPane1">
               <AuxValues>
@@ -189,6 +192,7 @@
                         <Column editable="true" title="Kategori" type="java.lang.Object"/>
                       </Table>
                     </Property>
+                    <Property name="selectionMode" type="int" value="1"/>
                   </Properties>
                 </Component>
               </SubComponents>
@@ -301,7 +305,7 @@
                 <Component class="javax.swing.JTable" name="TblRiwayatTransaksi">
                   <Properties>
                     <Property name="model" type="javax.swing.table.TableModel" editor="org.netbeans.modules.form.editors2.TableModelEditor">
-                      <Table columnCount="5" rowCount="4">
+                      <Table columnCount="5" rowCount="10">
                         <Column editable="true" title="Id" type="java.lang.Object"/>
                         <Column editable="true" title="Id Barang" type="java.lang.Object"/>
                         <Column editable="true" title="Nama Barang" type="java.lang.Object"/>
@@ -309,6 +313,7 @@
                         <Column editable="true" title="Tanggal" type="java.lang.Object"/>
                       </Table>
                     </Property>
+                    <Property name="selectionMode" type="int" value="0"/>
                   </Properties>
                 </Component>
               </SubComponents>
@@ -317,11 +322,17 @@
               <Properties>
                 <Property name="text" type="java.lang.String" value="Import Data"/>
               </Properties>
+              <Events>
+                <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="BtnImportActionPerformed"/>
+              </Events>
             </Component>
             <Component class="javax.swing.JButton" name="BtnExport">
               <Properties>
                 <Property name="text" type="java.lang.String" value="Export Data"/>
               </Properties>
+              <Events>
+                <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="BtnExportActionPerformed"/>
+              </Events>
             </Component>
           </SubComponents>
         </Container>
